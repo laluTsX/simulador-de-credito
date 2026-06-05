@@ -3,6 +3,8 @@
 
     const App = () => {
     const [loading, setLoading] = useState(false)
+    const [paginaActual, setPaginaActual] = useState(1)
+    const [filasPorPagina] = useState(12)
     
     const [formData, setFormData] = useState({
         nombre: '',
@@ -54,6 +56,7 @@
         minute: '2-digit'
         })
         setFechaElaboracion(fecha)
+        setPaginaActual(1)
         
         let { nombre, montoSolicitado, tasa, plazo, comisionApertura, capacidadPago } = formData
         
@@ -96,7 +99,10 @@
             pagoFijoMensual: pagoFijoMensual,
             ivaInteres: ivaInteres,
             pagoTotal: pagoTotal,
-            saldoFinal: saldoInsoluto - pagoCapital
+            saldoFinal: saldoInsoluto - pagoCapital,
+            interesAcumulado: totalIntereses,
+            ivaAcumulado: totalIVAIntereses,
+            pagadoAcumulado: totalPagado
         })
         
         saldoInsoluto -= pagoCapital
@@ -149,6 +155,18 @@
         setResultados(null)
         setTablaAmortizacion([])
         setFechaElaboracion('')
+        setPaginaActual(1)
+    }
+
+    // Paginación
+    const indexUltimo = paginaActual * filasPorPagina
+    const indexPrimero = indexUltimo - filasPorPagina
+    const datosPagina = tablaAmortizacion.slice(indexPrimero, indexUltimo)
+    const totalPaginas = Math.ceil(tablaAmortizacion.length / filasPorPagina)
+
+    const cambiarPagina = (numero) => {
+        setPaginaActual(numero)
+        window.scrollTo({ top: 800, behavior: 'smooth' })
     }
 
     return (
@@ -174,7 +192,7 @@
             </div>
 
             <div className="input-group">
-                <label>Monto solicitado</label>
+                <label>Monto solicitado (MXN)</label>
                 <input
                 type="number"
                 name="montoSolicitado"
@@ -225,7 +243,7 @@
             </div>
 
             <div className="input-group">
-                <label>Tasa de interés anual</label>
+                <label>Tasa de interés anual (%)</label>
                 <input
                 type="number"
                 name="tasa"
@@ -326,28 +344,52 @@
                         <th>Saldo inicial</th>
                         <th>Amortización</th>
                         <th>Interés</th>
-                        <th>Pago fijo</th>
                         <th>IVA 16%</th>
-                        <th>Pago total</th>
+                        <th>Pago mensual</th>
                         <th>Saldo final</th>
+                        <th>Interés acum.</th>
                     </tr>
                     </thead>
                     <tbody>
-                    {tablaAmortizacion.map((item) => (
+                    {datosPagina.map((item) => (
                         <tr key={item.mes}>
                         <td className="centro">{item.mes}</td>
                         <td className="derecha">{formatMoney(item.saldoInicial)}</td>
                         <td className="derecha">{formatMoney(item.pagoCapital)}</td>
                         <td className="derecha">{formatMoney(item.interes)}</td>
-                        <td className="derecha">{formatMoney(item.pagoFijoMensual)}</td>
                         <td className="derecha">{formatMoney(item.ivaInteres)}</td>
                         <td className="derecha total-cell">{formatMoney(item.pagoTotal)}</td>
                         <td className="derecha">{formatMoney(Math.max(0, item.saldoFinal))}</td>
+                        <td className="derecha">{formatMoney(item.interesAcumulado)}</td>
                         </tr>
                     ))}
                     </tbody>
                 </table>
                 </div>
+                
+                {/* Paginación */}
+                {totalPaginas > 1 && (
+                <div className="paginacion">
+                    <button 
+                    onClick={() => cambiarPagina(paginaActual - 1)}
+                    disabled={paginaActual === 1}
+                    className="btn-pagina"
+                    >
+                    Anterior
+                    </button>
+                    <span className="info-pagina">
+                    Página {paginaActual} de {totalPaginas}
+                    </span>
+                    <button 
+                    onClick={() => cambiarPagina(paginaActual + 1)}
+                    disabled={paginaActual === totalPaginas}
+                    className="btn-pagina"
+                    >
+                    Siguiente
+                    </button>
+                </div>
+                )}
+                
                 <div className="notas">
                 <p>Notas importantes</p>
                 <ul>
